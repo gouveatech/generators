@@ -1,0 +1,29 @@
+# Security policy
+
+## Scope
+
+Generators writes source files only below the existing project root supplied
+when `MakeCommands` is registered. Names, namespace suffixes, source-directory
+configuration, migration versions, and derived filenames are validated before
+use. CLI values cannot set an absolute output path.
+
+Existing targets are never overwritten. Files are first written and checked in
+the target directory, then published with a same-directory hard link, which
+fails if the destination already exists. A filesystem without this operation
+is rejected instead of falling back to a potentially overwriting rename.
+`--dry-run` renders the same content without filesystem writes.
+
+Symbolic links and junctions in output directory segments are rejected, and
+each resolved directory must remain below the canonical project root. The
+generator is intended for a developer-controlled checkout. As with ordinary
+PHP path operations, it cannot provide an OS-level directory-handle guarantee
+against another local process with write access racing path replacement.
+
+Generated code is application source. Review and complete every scaffold
+before running migrations, registering policies, dispatching jobs, or exposing
+commands. Stubs that could otherwise silently approve or succeed fail closed.
+
+## Reporting
+
+Please report security issues privately through the repository's GitHub
+Security Advisories page. Do not include credentials or real customer data.

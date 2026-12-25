@@ -1,0 +1,57 @@
+{
+  "name": "gouveatech/generators",
+  "description": "Deterministic, safe code scaffolding commands for the GouveaTech Framework.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["generators", "console", "scaffolding", "framework", "php"],
+  "homepage": "https://github.com/gouveatech/generators",
+  "authors": [{ "name": "Angelo Gouvea", "homepage": "https://github.com/gouveatech" }],
+  "support": {
+    "issues": "https://github.com/gouveatech/generators/issues",
+    "source": "https://github.com/gouveatech/generators",
+    "security": "https://github.com/gouveatech/generators/security/policy"
+  },
+  "require": {
+    "php": ">=8.1 <8.6",
+    "gouveatech/console": "^0.1.1"
+  },
+  "require-dev": {
+    "gouveatech/authorization": "^0.1.0",
+    "gouveatech/datalayer": "^0.2.0",
+    "gouveatech/mvc": "^0.1.0",
+    "gouveatech/persistence": "^0.2.0",
+    "gouveatech/queues": "^0.1.0",
+    "gouveatech/testing": "^0.1.0",
+    "gouveatech/validator": "^0.1.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5"
+  },
+  "suggest": {
+    "gouveatech/authorization": "^0.1.0 for the generated AuthorizationPolicyInterface scaffold.",
+    "gouveatech/datalayer": "^0.2.0 for the generated repository scaffold.",
+    "gouveatech/mvc": "^0.1.0 for generated controller and component contracts.",
+    "gouveatech/persistence": "^0.2.0 for the generated migration contract.",
+    "gouveatech/queues": "^0.1.0 for the generated job handler contract.",
+    "gouveatech/testing": "^0.1.0 for optional application-level test helpers.",
+    "gouveatech/validator": "^0.1.0 for the generated Schema and ValidationResult contract."
+  },
+  "autoload": { "psr-4": { "GouveaTech\\Generators\\": "src/" } },
+  "autoload-dev": { "psr-4": { "GouveaTech\\Generators\\Tests\\": "tests/" } },
+  "scripts": {
+    "validate-metadata": "composer validate --strict",
+    "lint": "php scripts/lint.php",
+    "test": "phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation",
+    "analyse": "phpstan analyse --no-progress --memory-limit=1G",
+    "security-audit": "composer audit --locked",
+    "example": "php examples/register-commands.php --help",
+    "check": ["@validate-metadata", "@lint", "@test", "@analyse", "@security-audit", "@example"]
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {},
+    "platform-check": true,
+    "platform": { "php": "8.1.0" }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
