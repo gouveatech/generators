@@ -1,0 +1,274 @@
+name: Published package regression
+
+# Runs the audited test suite of tag v0.1.0 against gouveatech/generators 0.1.0 as distributed by Packagist
+# (vendor/), never against the repository sources.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: v0.1.0
+  RELEASE_SHA: 48f0c45a8916c5a461d8043442f39db89b27c200
+  # The test suite is the one of the release commit itself.
+  TESTS_SHA: 48f0c45a8916c5a461d8043442f39db89b27c200
+
+jobs:
+  published-suite:
+    name: Packagist 0.1.0 on PHP ${{ matrix.php }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Check out the release tag history and its test suite
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTS_SHA }}
+          path: release
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Install gouveatech/generators 0.1.0 from Packagist
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cp -R release/tests consumer/tests
+          cp release/phpunit.xml.dist consumer/
+          cat > consumer/composer.json <<'JSON'
+          {
+            "name": "gouveatech/generators-published-regression",
+            "description": "Runs the v0.1.0 test suite against the package installed from Packagist.",
+            "license": "MIT",
+            "type": "project",
+            "require": {"gouveatech/generators": "0.1.0"},
+            "require-dev": {
+              "gouveatech/authorization": "^0.1.0",
+              "gouveatech/datalayer": "^0.2.0",
+              "gouveatech/mvc": "^0.1.0",
+              "gouveatech/persistence": "^0.2.0",
+              "gouveatech/queues": "^0.1.0",
+              "gouveatech/testing": "^0.1.0",
+              "gouveatech/validator": "^0.1.0",
+              "phpstan/phpstan": "^2.1",
+              "phpunit/phpunit": "^10.5"
+            },
+            "autoload-dev": {"psr-4": {"GouveaTech\\Generators\\Tests\\": "tests/"}},
+            "minimum-stability": "stable",
+            "prefer-stable": true,
+            "config": {"preferred-install": "dist", "allow-plugins": {}}
+          }
+          JSON
+          cd consumer
+          composer update --no-interaction --no-progress --prefer-dist
+          composer validate --strict
+          composer audit --locked
+      - name: Verify the installed package is the release tag, file by file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C release cat-file -t "refs/tags/${RELEASE_TAG}")" = tag
+          test "$(git -C release rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" = "$RELEASE_SHA"
+          test "$(git -C release rev-parse 'HEAD^{commit}')" = "$TESTS_SHA"
+          cd consumer
+          php -r '$l = json_decode(file_get_contents("composer.lock"), true); foreach ($l["packages"] as $p) { if ($p["name"] === "gouveatech/generators") { echo $p["version"], " ", $p["source"]["reference"], " ", $p["dist"]["reference"], PHP_EOL; exit($p["version"] === "v0.1.0" && $p["source"]["reference"] === getenv("RELEASE_SHA") && $p["dist"]["reference"] === getenv("RELEASE_SHA") ? 0 : 1); } } exit(1);'
+          mkdir ../archive
+          git -C ../release archive --format=tar "$RELEASE_SHA" | tar -x -C ../archive
+          diff -r ../archive vendor/gouveatech/generators
+          find vendor/gouveatech/generators -type f | wc -l
+      - name: Run the release suite against the published package
+        shell: bash
+        run: cd consumer && vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation --log-junit junit-psr4.xml
+      - name: Run it again with an authoritative classmap
+        shell: bash
+        # An authoritative classmap cannot load classes created after it was dumped, so the one test that loads files
+        # it has just generated runs only above. The consumer job dumps the classmap after generating instead.
+        run: |
+          cd consumer
+          composer dump-autoload --classmap-authoritative
+          vendor/bin/phpunit --configuration phpunit.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation \
+            --filter '/^(?!.*TemplateContractsTest::testGeneratedFilesLoadAgainstStablePublicFrameworkContracts)/' --log-junit junit-classmap.xml
+      - name: Preserve the execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-suite-${{ matrix.os }}-php${{ matrix.php }}
+          path: |
+            consumer/composer.lock
+            consumer/junit-*.xml
+          if-no-files-found: warn
+
+  published-linux:
+    name: Packagist 0.1.0 Linux filesystem / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.5']
+    steps:
+      - name: Check out the release test suite
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTS_SHA }}
+          path: release
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Install gouveatech/generators 0.1.0 from Packagist
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cp -R release/tests consumer/tests
+          cp release/phpunit.xml.dist release/phpunit.linux.xml.dist consumer/
+          cat > consumer/composer.json <<'JSON'
+          {
+            "name": "gouveatech/generators-published-linux",
+            "description": "Runs the v0.1.0 Linux filesystem suite against the package installed from Packagist.",
+            "license": "MIT",
+            "type": "project",
+            "require": {"gouveatech/generators": "0.1.0"},
+            "require-dev": {"phpunit/phpunit": "^10.5"},
+            "autoload-dev": {"psr-4": {"GouveaTech\\Generators\\Tests\\": "tests/"}},
+            "minimum-stability": "stable",
+            "prefer-stable": true,
+            "config": {"preferred-install": "dist", "allow-plugins": {}}
+          }
+          JSON
+          cd consumer
+          composer update --no-interaction --no-progress --prefer-dist
+          composer show gouveatech/generators | grep -E '^(versions|source|dist)'
+      - name: Prepare a Turkish single-byte locale and a FAT filesystem without hard links
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dosfstools locales
+          sudo localedef -i tr_TR -f ISO-8859-9 tr_TR.ISO-8859-9
+          truncate -s 64M "$RUNNER_TEMP/fat.img"
+          mkfs.vfat "$RUNNER_TEMP/fat.img"
+          sudo mkdir -p /mnt/gt-generators-fat
+          sudo mount -o loop,uid="$(id -u)",gid="$(id -g)" "$RUNNER_TEMP/fat.img" /mnt/gt-generators-fat
+          echo "GT_GENERATORS_FAT_DIR=/mnt/gt-generators-fat" >> "$GITHUB_ENV"
+      - name: Symbolic links, FAT without hard links and permission failures
+        run: cd consumer && vendor/bin/phpunit --configuration phpunit.linux.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation
+      - name: Lowercasing under the Turkish locale
+        env:
+          GT_GENERATORS_REQUIRE_LOCALE: '1'
+        run: cd consumer && vendor/bin/phpunit --configuration phpunit.xml.dist --group audit-074-locale --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation
+
+  published-consumer:
+    name: Packagist 0.1.0 consumers / ${{ matrix.os }} / PHP ${{ matrix.php }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.5']
+    steps:
+      - name: Check out the release consumer fixtures
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TESTS_SHA }}
+          path: release
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Minimal consumer, runtime requirement only
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir minimal && cd minimal
+          cat > composer.json <<'JSON'
+          {
+            "name": "gouveatech/generators-published-minimal",
+            "description": "Uses gouveatech/generators 0.1.0 from Packagist without optional packages.",
+            "license": "MIT",
+            "type": "project",
+            "require": {"gouveatech/generators": "0.1.0"},
+            "autoload": {"psr-4": {"App\\": "src/"}},
+            "minimum-stability": "stable",
+            "prefer-stable": true,
+            "config": {"preferred-install": "dist", "allow-plugins": {}}
+          }
+          JSON
+          composer update --no-interaction --no-progress --prefer-dist
+          composer validate --strict
+          composer audit --locked
+          composer show --name-only --no-ansi | tee installed.txt
+          test "$(awk '{print $1}' installed.txt | tr -d '\r' | sort | tr '\n' ' ')" = 'gouveatech/console gouveatech/generators '
+          cp ../release/scripts/consumer/make.php .
+          php make.php make:migration CreateOrders --migration-version 20260102030405
+          for kind in controller repository validator policy component job command test; do
+            php make.php "make:$kind" Orders --namespace Billing
+            if php make.php "make:$kind" Orders --namespace Billing; then echo "make:$kind overwrote"; exit 1; fi
+          done
+          if php make.php make:command Orders --namespace Billing --dry-run; then echo 'the preview of an existing file succeeded'; exit 1; fi
+          if php make.php make:controller Orders --namespace 'Billing\..\Outside'; then exit 1; fi
+          find src tests database -name '*.php' | sort | tee generated.txt
+          test "$(wc -l < generated.txt)" -eq 9
+          while read -r file; do php -l "$file"; done < generated.txt
+      - name: Full consumer, public contracts, authoritative classmap and PHPStan max
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir full && cd full
+          cat > composer.json <<'JSON'
+          {
+            "name": "gouveatech/generators-published-full",
+            "description": "Generates the nine scaffolds with gouveatech/generators 0.1.0 and checks them against the public contracts.",
+            "license": "MIT",
+            "type": "project",
+            "require": {
+              "gouveatech/generators": "0.1.0",
+              "gouveatech/authorization": "^0.1.0",
+              "gouveatech/datalayer": "^0.2.0",
+              "gouveatech/mvc": "^0.1.0",
+              "gouveatech/persistence": "^0.2.0",
+              "gouveatech/queues": "^0.1.0",
+              "gouveatech/validator": "^0.1.0",
+              "nyholm/psr7": "^1.8"
+            },
+            "require-dev": {"phpstan/phpstan": "^2.1", "phpunit/phpunit": "^10.5"},
+            "autoload": {"psr-4": {"App\\": "src/"}},
+            "autoload-dev": {"psr-4": {"App\\Tests\\": "tests/"}},
+            "minimum-stability": "stable",
+            "prefer-stable": true,
+            "config": {"preferred-install": "dist", "allow-plugins": {}}
+          }
+          JSON
+          composer update --no-interaction --no-progress --prefer-dist
+          composer audit --locked
+          cp ../release/scripts/consumer/make.php ../release/scripts/consumer/behavior.php .
+          php make.php make:migration CreateOrders --migration-version 20260102030405
+          for kind in controller repository validator policy component job command; do
+            php make.php "make:$kind" Orders --namespace Billing
+          done
+          php make.php make:test OrdersController --namespace 'Billing\Controller'
+          composer dump-autoload --classmap-authoritative
+          grep -q 'setClassMapAuthoritative(true)' vendor/composer/autoload_real.php
+          php behavior.php
+          printf 'parameters:\n    level: max\n    paths: [src, tests, database]\n    tmpDir: .phpstan\n' > phpstan.neon
+          vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+          vendor/bin/phpunit tests
+          composer dump-autoload
+          php behavior.php
