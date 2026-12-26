@@ -15,6 +15,9 @@ The P1 package registers nine commands: `make:migration`, `make:controller`,
 - The other framework packages are suggestions because each is used only by
   the generated file type that targets it.
 
+Packagist publication is not part of P1, so this package is not available from
+Packagist yet. After a future release is registered there, install it with:
+
 ```sh
 composer require gouveatech/generators
 ```
