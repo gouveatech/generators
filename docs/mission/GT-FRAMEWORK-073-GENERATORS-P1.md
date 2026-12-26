@@ -5,7 +5,7 @@
 - Implementação P1 e nove comandos `make:*` publicados em `main`; SHA funcional `d7b6222b372273b86a26e5ae6e65d11d666ad21d`.
 - Contratos e versões estáveis conferidos; suíte local e CI pública 51867653122 passaram.
 - Remoto canônico sincronizado; sem bloqueio técnico aberto dentro do escopo P1.
-- Próximo: registrar esta evidência e o estado P1 no catálogo ADM; auditoria independente P2 permanece pendente.
+- Próximo: auditoria independente P2; tag, Release e Packagist permanecem fora do escopo desta missão.
 
 ## Escopo entregue
 
@@ -47,6 +47,7 @@ O gerador não infere schema, SQL, regras de autorização, payload de jobs, rot
 - `gtaudit.py scan --changed`: 28 arquivos, zero achados. `scan generators --fail-on low`: zero achados em todos os 28 arquivos.
 - `gtaudit.py git-meta --range HEAD --config .../policy.json`: um commit verificado, zero achados. O remoto estava vazio antes do primeiro push; por isso o intervalo de origem foi `HEAD`.
 - CI pública [`51867653122`](https://github.com/gouveatech/generators/actions/runs/51867653122): sucesso, 11/11 jobs. Incluiu PHP 8.1–8.5 em Ubuntu e Windows, mais Code Audit e git-meta. Todos os jobs e etapas reportaram sucesso.
+- A CI da primeira revisão documental no `main`, [`51868121538`](https://github.com/gouveatech/generators/actions/runs/51868121538), também passou em 11/11 jobs.
 - Plataforma local: Windows, PHP 8.5.13. A matriz pública cobre as demais combinações previstas.
 
 Limitação de evidência: o ambiente Windows local não permitiu criar fixture física de symlink para teste direto. O código verifica segmentos linkados; os testes cobrem traversal e caminhos hostis, mas não se declara aqui execução local de uma tentativa física de symlink. Não foram executados testes manuais do proprietário.
