@@ -1,5 +1,11 @@
 # Security policy
 
+## Supported versions
+
+| Version | Supported |
+|---|---|
+| 0.1.x | Yes |
+
 ## Scope
 
 Generators writes source files only below the existing project root supplied

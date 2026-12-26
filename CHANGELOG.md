@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased — P2 audit (GT-FRAMEWORK-074)
+## 0.1.0 — 2026-12-26
+
+First stable release. It contains the P1 implementation (GT-FRAMEWORK-073) and the
+corrections of the independent P2 audit (GT-FRAMEWORK-074).
+
+### P2 audit (GT-FRAMEWORK-074)
 
 - Fixed: the generated repository failed PHPStan at the maximum level
   (`property.onlyWritten`); the connection is now `protected readonly`.
@@ -17,11 +22,10 @@
   tests, process concurrency tests, Linux symbolic-link, FAT and permission
   tests, and disposable Composer consumers in CI.
 
-## Unreleased — P1
+### P1 (GT-FRAMEWORK-073)
 
 - Added deterministic Console-integrated `make:*` scaffolds for migrations,
   controllers, repositories, validators, policies, components, jobs, commands,
   and PHPUnit tests.
 - Added safe project-root confinement, preview mode, no-overwrite publication,
   Windows/Linux portable path checks, tests, and PHP 8.1–8.5 CI.
-- No tag, GitHub Release, or Packagist publication is part of this mission.

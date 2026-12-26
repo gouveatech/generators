@@ -1,7 +1,7 @@
 # GouveaTech Generators
 
 Deterministic PHP scaffolding commands integrated with `gouveatech/console`.
-The P1 package registers nine commands: `make:migration`, `make:controller`,
+Current version: **0.1.0**. The package registers nine commands: `make:migration`, `make:controller`,
 `make:repository`, `make:validator`, `make:policy`, `make:component`,
 `make:job`, `make:command`, and `make:test`.
 
@@ -15,11 +15,11 @@ The P1 package registers nine commands: `make:migration`, `make:controller`,
 - The other framework packages are suggestions because each is used only by
   the generated file type that targets it.
 
-Packagist publication is not part of P1, so this package is not available from
-Packagist yet. After a future release is registered there, install it with:
+Install it from Packagist, usually as a development dependency of the
+application:
 
 ```sh
-composer require gouveatech/generators
+composer require --dev gouveatech/generators:^0.1
 ```
 
 ## Register the commands
@@ -85,7 +85,7 @@ Templates target the current public contracts:
 
 The generator does not infer schemas, SQL, authorization rules, job payloads,
 controller routes, or application behavior. Automatic CRUD and project
-scaffolding are later roadmap work, not part of this P1 package.
+scaffolding are later roadmap work, not part of this package.
 
 ## Safe writes and determinism
 
@@ -111,9 +111,31 @@ scaffolding are later roadmap work, not part of this P1 package.
 - With Composer's authoritative classmap enabled, refresh the application's
   autoloader after creating new classes (`composer dump-autoload -o`).
 
+## Limitations
+
+- **Filesystem races.** A second local process with write access to the
+  project can swap a directory for a link between the checks and the
+  publication (TOCTOU). PHP's portable filesystem API has no
+  directory-handle operations, so this remains a residual risk; the writer
+  rechecks the canonical parent just before publishing.
+- **Filesystems.** Hard-link publication was tested on NTFS, ext4 and the
+  exclusive-create fallback on FAT. exFAT, SMB/CIFS, NFS and virtual machine
+  shares (vboxsf, virtiofs) were not tested physically.
+- **Case sensitivity.** On a case-insensitive filesystem, `--namespace billing`
+  writes into an existing `src/Billing` with namespace `App\billing`, which
+  then breaks PSR-4 autoloading on Linux. Use the exact case of existing
+  namespaces; the generator does not normalise it.
+- **Windows junctions.** Junctions are refused, but PHP reports
+  `is_link() === false` for them, so the error says the path segment is
+  occupied by a non-directory instead of naming the junction.
+- `make:test` asserts that `App\<suffix>\<Name>` exists, so it fails until that
+  class is written. Generated code is a starting point and must be reviewed.
+
 See [architecture](ARCHITECTURE.md), [security](SECURITY.md),
-[threat model](THREAT-MODEL.md), [API reference](docs/API.md), and the
-[P1 mission report](docs/mission/GT-FRAMEWORK-073-GENERATORS-P1.md).
+[threat model](THREAT-MODEL.md), [API reference](docs/API.md), the
+[release notes](docs/RELEASE-NOTES-v0.1.0.md), the
+[P1 mission report](docs/mission/GT-FRAMEWORK-073-GENERATORS-P1.md) and the
+[P2 audit](docs/mission/GT-FRAMEWORK-074-GENERATORS-AUDIT.md).
 
 ## Development
 
