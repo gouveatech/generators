@@ -9,9 +9,12 @@ use. CLI values cannot set an absolute output path.
 
 Existing targets are never overwritten. Files are first written and checked in
 the target directory, then published with a same-directory hard link, which
-fails if the destination already exists. A filesystem without this operation
-is rejected instead of falling back to a potentially overwriting rename.
-`--dry-run` renders the same content without filesystem writes.
+fails if the destination already exists. On a filesystem without hard links the
+writer never falls back to a rename, which could replace a file: it creates the
+target with an exclusive create, which fails on any existing path, symbolic
+links included, verifies the content and removes the file if it is incomplete.
+`--dry-run` renders the same content without filesystem writes and fails where
+the real write would be refused.
 
 Symbolic links and junctions in output directory segments are rejected, and
 each resolved directory must remain below the canonical project root. The

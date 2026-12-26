@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — P2 audit (GT-FRAMEWORK-074)
+
+- Fixed: the generated repository failed PHPStan at the maximum level
+  (`property.onlyWritten`); the connection is now `protected readonly`.
+- Fixed: `make:policy` accepted names whose rule name exceeded the 64-character
+  Authorization contract, which `AuthorizationManager` rejects at runtime.
+- Fixed: `--dry-run` reported success for a target the real run refuses.
+- Fixed: on a filesystem without hard links every write failed with a
+  misleading "existing path" message; publication now falls back to an
+  exclusive create that keeps the no-replacement guarantee.
+- Fixed: a failed write left the directories it had created.
+- Fixed: snake case followed the C locale on PHP 8.1 (`tr_TR.ISO-8859-9`
+  turned `I` into a non-ASCII byte in migration filenames and policy names).
+- Added `ProjectWriter::assertWritable()`, platform-independent SHA-256 golden
+  tests, process concurrency tests, Linux symbolic-link, FAT and permission
+  tests, and disposable Composer consumers in CI.
+
 ## Unreleased — P1
 
 - Added deterministic Console-integrated `make:*` scaffolds for migrations,

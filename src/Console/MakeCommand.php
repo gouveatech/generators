@@ -43,6 +43,8 @@ final class MakeCommand implements CommandInterface
 
         $file = $this->generator->generate($this->kind, $name, $namespace, $version);
         if ($dryRun) {
+            // A preview must fail exactly where the real write would be refused, without creating anything.
+            $this->writer->assertWritable($file);
             $output->writeLine('Preview: ' . $file->relativePath);
             $output->write($file->contents);
 

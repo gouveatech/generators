@@ -62,6 +62,8 @@ All names are PascalCase class identifiers. `--namespace` adds validated
 namespace segments below the configured base namespace; its matching directory
 segments are added to the generated path. Every command accepts `--dry-run`,
 which prints the exact path and content without creating a directory or file.
+A preview fails, with the same message and exit code 1, wherever the real run
+would be refused: an existing target, a linked or occupied path segment.
 Migrations require an explicit valid UTC version because deriving one from the
 clock would make repeated generation non-deterministic.
 
@@ -73,9 +75,9 @@ Templates target the current public contracts:
 |---|---|
 | `make:migration` | Returns an anonymous `MigrationInterface` instance in the filename format required by Persistence. `up()` and `down()` throw until implemented. |
 | `make:controller` | Controller action using MVC `ControllerResponder`; the stub returns HTTP 501 until implemented. |
-| `make:repository` | Constructor-injected DataLayer `Connection`; query methods remain application-specific. |
+| `make:repository` | Constructor-injected DataLayer `Connection` (`protected readonly` in a final class, so the empty stub is PHPStan max clean); query methods remain application-specific. |
 | `make:validator` | Validator `Schema` and `ValidationResult`; the schema starts empty so no business rules are assumed. |
-| `make:policy` | Authorization policy that does not support requests and abstains. It never grants access by default. |
+| `make:policy` | Authorization policy that does not support requests and abstains. It never grants access by default. Its `name()` follows the Authorization rule-name contract, so names whose snake case plus `_policy` exceeds 64 characters are refused. |
 | `make:component` | MVC component with a string `title` property escaped through `RenderContext::text()`. |
 | `make:job` | Queues `JobHandlerInterface` stub that throws until implemented. |
 | `make:command` | Console `CommandInterface` stub that throws until implemented. |
@@ -93,9 +95,15 @@ scaffolding are later roadmap work, not part of this P1 package.
   paths, Windows device names, symlinked path segments, and target files that
   already exist are rejected.
 - A complete temporary file is flushed and verified, then published with an
-  atomic same-directory hard link. If the filesystem cannot perform that
-  no-replace operation, generation fails closed.
+  atomic same-directory hard link. On a filesystem without hard links (FAT,
+  exFAT, some network or virtual machine shares) the file is created with an
+  exclusive create instead, which also fails on any existing path, symbolic
+  links included. The content is verified and a partial file is removed.
+- A failed write removes the directories it created, and only those, when they
+  are still empty. No temporary file is left behind.
 - The command never overwrites a target. `--dry-run` performs no writes.
+- Lowercasing is ASCII-only, so the output does not depend on the C locale
+  (PHP 8.1 follows it in `strtolower()`).
 - Templates contain no clock, random data, absolute machine path, or unstable
   ordering. The migration version is explicit input.
 - The generated contents are identical for the same command, options, and

@@ -10,6 +10,9 @@ use GouveaTech\Generators\Exception\GenerationException;
 
 final class CodeGenerator
 {
+    /** Authorization accepts rule names matching [a-z][a-z0-9_.-]{0,63}. */
+    private const MAX_POLICY_NAME_LENGTH = 64;
+
     private readonly string $baseNamespace;
 
     /** @var list<string> */
@@ -47,6 +50,9 @@ final class CodeGenerator
         }
 
         [$namespaceParts, $directoryParts, $className, $template] = $this->definition($kind, $name, $suffixSegments);
+        if ($kind === GeneratorKind::POLICY && strlen(self::snakeCase($name) . '_policy') > self::MAX_POLICY_NAME_LENGTH) {
+            throw new GenerationException('The policy name is too long: the Authorization rule name is limited to 64 characters.');
+        }
         $namespace = implode('\\', $namespaceParts);
         $subjectNamespace = implode('\\', [...explode('\\', $this->baseNamespace), ...$suffixSegments, $name]);
         $relativePath = implode('/', [...$directoryParts, $className . '.php']);
@@ -122,7 +128,7 @@ final class CodeGenerator
 
     private static function repositoryTemplate(string $class): string
     {
-        return "use GouveaTech\\DataLayer\\Connection;\n\nfinal class {$class}\n{\n    public function __construct(private readonly Connection \$connection)\n    {\n    }\n}";
+        return "use GouveaTech\\DataLayer\\Connection;\n\nfinal class {$class}\n{\n    public function __construct(protected readonly Connection \$connection)\n    {\n    }\n}";
     }
 
     private static function validatorTemplate(string $class): string
@@ -227,6 +233,7 @@ final class CodeGenerator
         $withAcronyms = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $name);
         $withBoundaries = preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', $withAcronyms ?? $name);
 
-        return strtolower($withBoundaries ?? $name);
+        // ASCII-only lowercasing: strtolower() follows the C locale before PHP 8.2 (tr_TR maps I to a non-ASCII byte).
+        return strtr($withBoundaries ?? $name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
     }
 }

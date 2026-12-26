@@ -33,6 +33,75 @@ jobs:
       - name: Validate, lint, test, analyze, audit and run the example
         run: composer check
 
+  linux-filesystem:
+    name: Linux filesystem / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Install stable dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare a Turkish single-byte locale and a FAT filesystem without hard links
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dosfstools locales
+          sudo localedef -i tr_TR -f ISO-8859-9 tr_TR.ISO-8859-9
+          truncate -s 64M "$RUNNER_TEMP/fat.img"
+          mkfs.vfat "$RUNNER_TEMP/fat.img"
+          sudo mkdir -p /mnt/gt-generators-fat
+          sudo mount -o loop,uid="$(id -u)",gid="$(id -g)" "$RUNNER_TEMP/fat.img" /mnt/gt-generators-fat
+          echo "GT_GENERATORS_FAT_DIR=/mnt/gt-generators-fat" >> "$GITHUB_ENV"
+      - name: Symbolic links, FAT without hard links and permission failures
+        run: vendor/bin/phpunit --configuration phpunit.linux.xml.dist --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation
+      - name: Lowercasing under the Turkish locale
+        env:
+          GT_GENERATORS_REQUIRE_LOCALE: '1'
+        run: vendor/bin/phpunit --group audit-074-locale --fail-on-skipped --fail-on-warning --fail-on-risky --fail-on-deprecation
+      - name: Every GT-FRAMEWORK-074 regression fails on the P1 source d7b6222
+        env:
+          GT_GENERATORS_REQUIRE_LOCALE: '1'
+        run: |
+          mkdir "$RUNNER_TEMP/p1"
+          git archive d7b6222b372273b86a26e5ae6e65d11d666ad21d src | tar -x -C "$RUNNER_TEMP/p1"
+          php scripts/reproduce-p1.php "$RUNNER_TEMP/p1/src" phpunit.xml.dist audit-074
+          php scripts/reproduce-p1.php "$RUNNER_TEMP/p1/src" phpunit.linux.xml.dist audit-074
+          if [ "${{ matrix.php }}" = "8.1" ]; then
+            php scripts/reproduce-p1.php "$RUNNER_TEMP/p1/src" phpunit.xml.dist audit-074-locale
+          fi
+
+  consumer:
+    name: Composer consumer / ${{ matrix.os }} / PHP ${{ matrix.php }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Minimal and full disposable consumers
+        run: php scripts/consumer-check.php "${{ runner.temp }}/gt-generators-consumer"
+
   code-audit:
     name: Code Audit and Git metadata
     runs-on: ubuntu-latest

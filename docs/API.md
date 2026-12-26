@@ -38,12 +38,20 @@ readonly `relativePath` and `contents` properties.
 
 ```php
 $writer = new ProjectWriter(string $existingProjectRoot);
+$writer->assertWritable(GeneratedFile $file): void;
 $writer->write(GeneratedFile $file): void;
 ```
 
+`assertWritable()` creates and changes nothing. It throws the same
+`GenerationException` that `write()` would throw for the current state of the
+project: an existing target, a linked or occupied path segment, or a segment
+resolving outside the root. `--dry-run` calls it before printing the preview.
+
 `write()` creates only the parent directories named by the generated file,
 rejects symlinks and targets that already exist, and publishes a completed
-temporary file with an atomic no-replace link. It throws `GenerationException`
+temporary file with an atomic no-replace link. Where the filesystem has no hard
+links it creates the target exclusively instead. A failed write removes the
+directories it created when they are still empty. It throws `GenerationException`
 when validation or filesystem operations fail. The Console command catches
 this exception through Console's safe user-facing error handling.
 
