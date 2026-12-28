@@ -2,7 +2,7 @@
   "name": "gouveatech/generators",
   "description": "Deterministic, safe code scaffolding commands for the GouveaTech Framework.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "keywords": ["generators", "console", "scaffolding", "framework", "php"],
   "homepage": "https://github.com/gouveatech/generators",
   "authors": [{ "name": "Angelo Gouvea", "homepage": "https://github.com/gouveatech" }],
@@ -13,7 +13,7 @@
   },
   "require": {
     "php": ">=8.1 <8.6",
-    "gouveatech/console": "^0.1.1"
+    "gouveatech/console": "^0.1.1 || ^0.2.0"
   },
   "require-dev": {
     "gouveatech/authorization": "^0.1.0",

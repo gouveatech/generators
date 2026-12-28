@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — 2026-12-28
+
+- The license is now source-available under MIT + Commons Clause 1.0 + GouveaTech Commercial Integration and
+  Attribution Addendum 1.0. Earlier releases (`v0.1.0`) remain under their original MIT terms.
+- Composer requirements now accept the source-available releases of: `gouveatech/console` ^0.1.1 || ^0.2.0.
+- PHP code, APIs and behavior are unchanged.
+
 ## 0.1.0 — 2026-12-26
 
 First stable release. It contains the P1 implementation (GT-FRAMEWORK-073) and the

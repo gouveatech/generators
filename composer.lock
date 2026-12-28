@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2c50cc48903f7318b55548d42062196d",
+    "content-hash": "ba0992fe10f19465708acd834e67abbf",
     "packages": [
         {
             "name": "gouveatech/console",

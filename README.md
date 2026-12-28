@@ -11,7 +11,7 @@ Current version: **0.1.0**. The package registers nine commands: `make:migration
 - `gouveatech/console:^0.1.1` is the only required framework package.
 - Development tests install the stable public MVC, Persistence, DataLayer,
   Validator, Authorization, Queues, and Testing packages from Composer.
-- MIT license.
+- Source-available license ([LICENSE](LICENSE)).
 - The other framework packages are suggestions because each is used only by
   the generated file type that targets it.
 
@@ -19,7 +19,7 @@ Install it from Packagist, usually as a development dependency of the
 application:
 
 ```sh
-composer require --dev gouveatech/generators:^0.1
+composer require --dev gouveatech/generators:^0.2
 ```
 
 ## Register the commands
@@ -143,3 +143,11 @@ See [architecture](ARCHITECTURE.md), [security](SECURITY.md),
 composer install
 composer check
 ```
+
+## License
+
+Starting with `v0.2.0`, this package is source-available under the MIT License, Commons Clause 1.0 and
+GouveaTech Commercial Integration and Attribution Addendum 1.0. It permits free use, modification and
+integration into commercial software and SaaS, and restricts selling or hosting the package itself or a
+substantially equivalent derivative. Earlier releases (`v0.1.0`) remain under their original MIT terms. This is not an
+OSI-approved open source license. See [LICENSE](LICENSE).
